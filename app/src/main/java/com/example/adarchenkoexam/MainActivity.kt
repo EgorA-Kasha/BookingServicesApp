@@ -32,8 +32,9 @@ class MainActivity : AppCompatActivity() {
     private var dateSelected = false
     private var timeSelected = false
 
-    // список записей
-    private val bookings = mutableListOf<Pair<Long, String>>()
+    data class Booking(val time: Long, val master: String)
+
+    private val bookings = mutableListOf<Booking>() // список записей
 
     private lateinit var spinnerMaster: Spinner
     private lateinit var btnDate: Button
@@ -53,8 +54,7 @@ class MainActivity : AppCompatActivity() {
         btnClear = findViewById(R.id.btnClear)
         tvResult = findViewById(R.id.tvResult)
 
-        // загрузка сохранённых записей из памяти
-        loadBookings()
+        loadBookings() // загрузка сохранённых записей из памяти
 
         val masters = listOf("Выберите категорию", "Терапевт", "Стоматолог", "Парикмахер", "Мастер маникюра")
         spinnerMaster.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, masters)
@@ -118,7 +118,7 @@ class MainActivity : AppCompatActivity() {
 
             // проверка, что до любой другой записи минимум 15 минут
             for (b in bookings) {
-                if (abs(selectedCal.timeInMillis - b.first) < 15 * 60 * 1000L) {
+                if (abs(selectedCal.timeInMillis - b.time) < 15 * 60 * 1000L) {
                     Toast.makeText(this, "Минимальная разница между записями — 15 минут", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
@@ -130,8 +130,7 @@ class MainActivity : AppCompatActivity() {
                 .setTitle("Подтверждение записи")
                 .setMessage("Записаться к $master на %02d.%02d.%d в %02d:%02d?".format(day, month + 1, year, hour, minute))
                 .setPositiveButton("Подтвердить") { _, _ ->
-                    // сохранение записи в список и в память
-                    bookings.add(selectedCal.timeInMillis to master)
+                    bookings.add(Booking(selectedCal.timeInMillis, master)) // сохранение записи в список и в память
                     saveBookings()
 
                     confirmBooking(master, selectedCal.timeInMillis)
@@ -166,7 +165,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun saveBookings() {
-        val data = bookings.joinToString(";") { "${it.first}|${it.second}" }
+        val data = bookings.joinToString(";") { "${it.time}|${it.master}" }
         getSharedPreferences("booking_prefs", MODE_PRIVATE)
             .edit()
             .putString("bookings", data)
@@ -182,19 +181,18 @@ class MainActivity : AppCompatActivity() {
             data.split(";").forEach {
                 val parts = it.split("|")
                 if (parts.size == 2) {
-                    bookings.add(parts[0].toLong() to parts[1])
+                    bookings.add(Booking(parts[0].toLong(), parts[1]))
                 }
             }
         }
         showBookings()
     }
 
-    // все записи
     private fun showBookings() {
         tvResult.text = bookings.joinToString("\n") { b ->
-            val c = Calendar.getInstance().apply { timeInMillis = b.first }
+            val c = Calendar.getInstance().apply { timeInMillis = b.time }
             "%s — %02d.%02d.%d %02d:%02d".format(
-                b.second,
+                b.master,
                 c.get(Calendar.DAY_OF_MONTH),
                 c.get(Calendar.MONTH) + 1,
                 c.get(Calendar.YEAR),

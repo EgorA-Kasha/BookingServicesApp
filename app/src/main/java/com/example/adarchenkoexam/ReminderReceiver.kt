@@ -15,8 +15,7 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val master = intent.getStringExtra("master") ?: "Специалист"
 
-        // системный сервис для управления уведомлениями
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager // системный сервис для управления уведомлениями
 
         // начиная с Android 8.0 (API 26) нужно создавать канал уведомлений
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -44,13 +43,12 @@ class ReminderReceiver : BroadcastReceiver() {
         val notification = NotificationCompat.Builder(context, "booking_channel")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("Напоминание о записи")
-            .setContentText("Вы записаны к: $master")
+            .setContentText("Через 15 минут и меньше у вас состоится прием у: $master")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(contentIntent)
             .setAutoCancel(true)
             .build()
 
-        // уведомление с уникальным ID, чтобы новые не перезаписывали старые
         nm.notify(System.currentTimeMillis().toInt(), notification)
     }
 }
